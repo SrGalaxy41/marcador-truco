@@ -1,0 +1,787 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Marcador de Truco Pro</title>
+    
+    <!-- Adições PWA -->
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#121214">
+    <link rel="apple-touch-icon" href="icon-192.png">
+
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;800&display=swap');
+
+        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+        body {
+            font-family: 'Poppins', sans-serif;
+            background-color: #121214;
+            color: #ffffff;
+            margin: 0; padding: 0;
+            display: flex; flex-direction: column; align-items: center;
+            min-height: 100vh; user-select: none; overflow-x: hidden;
+        }
+
+        /* --- Header & Top Controls --- */
+        header {
+            width: 100%; padding: 15px 20px;
+            display: flex; justify-content: space-between; align-items: center;
+            background: #202024; border-bottom: 2px solid #323238;
+        }
+
+        .title { font-size: 20px; font-weight: 800; color: #00ff88; display: flex; align-items: center; gap: 10px; text-transform: uppercase; }
+        .top-controls { display: flex; gap: 15px; }
+
+        .btn-icon {
+            background: transparent; border: none; color: #a8a8b3;
+            font-size: 20px; cursor: pointer; transition: color 0.2s;
+        }
+        .btn-icon:active { color: #fff; }
+        .btn-icon.active-mode { color: #00ff88; text-shadow: 0 0 10px rgba(0,255,136,0.5); }
+
+        /* --- Scoreboard --- */
+        .valendo-banner {
+            margin-top: 15px; background: #323238; padding: 5px 20px; border-radius: 20px;
+            font-size: 14px; font-weight: 600; color: #00ff88; text-transform: uppercase;
+            box-shadow: 0 0 10px rgba(0, 255, 136, 0.2); transition: all 0.3s;
+        }
+        .valendo-banner.highlight { background: #ff5e00; color: #fff; box-shadow: 0 0 15px rgba(255, 94, 0, 0.5); }
+
+        .scoreboard { display: flex; width: 95%; max-width: 400px; justify-content: space-between; margin-top: 15px; }
+
+        .team {
+            display: flex; flex-direction: column; align-items: center; width: 48%;
+            background: #202024; padding: 15px 10px; border-radius: 20px;
+            box-shadow: 0 8px 16px rgba(0,0,0,0.4); border: 1px solid #323238;
+        }
+
+        .team-header { display: flex; align-items: flex-start; gap: 8px; margin-bottom: 5px; width: 100%; justify-content: center;}
+        .team-name { font-size: 18px; color: #e1e1e6; text-align: center; margin: 0; word-break: break-word; line-height: 1.2;}
+        .btn-edit-name { background: none; border: none; color: #a8a8b3; font-size: 14px; cursor: pointer; margin-top: 2px;}
+        .btn-edit-name:active { color: #00ff88; }
+
+        .quedas { display: flex; gap: 5px; margin-top: 5px; flex-wrap: wrap; justify-content: center; min-height: 12px; }
+        .dot { width: 12px; height: 12px; border-radius: 50%; background: #323238; transition: background 0.3s; }
+        .dot.won { background: #00ff88; box-shadow: 0 0 5px #00ff88; }
+
+        .score { font-size: 72px; font-weight: 800; margin: 5px 0 15px 0; line-height: 1; transition: color 0.3s; }
+        .winner-text { color: #00ff88; text-shadow: 0 0 15px rgba(0, 255, 136, 0.5); }
+
+        .controls { display: flex; gap: 15px; }
+        .btn-circle {
+            width: 50px; height: 50px; border-radius: 50%; border: none; color: #fff;
+            font-size: 20px; cursor: pointer; display: flex; justify-content: center; align-items: center;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.3);
+        }
+        .btn-circle:active { transform: scale(0.9); }
+        .btn-minus { background: #e92929; }
+        .btn-plus { background: #00ff88; color: #121214; }
+
+        /* --- Actions --- */
+        .actions { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin-top: 25px; width: 95%; max-width: 400px; }
+        .btn-action {
+            border: none; padding: 15px; border-radius: 15px; color: #fff; font-size: 16px; font-weight: 600; cursor: pointer;
+            display: flex; align-items: center; justify-content: center; gap: 8px; box-shadow: 0 4px 10px rgba(0,0,0,0.3);
+        }
+        .btn-action:active { transform: scale(0.95); }
+        .btn-action.truco { background: linear-gradient(135deg, #ff9000, #ff5e00); }
+        .btn-action.seis { background: linear-gradient(135deg, #8a2be2, #4b0082); }
+        .btn-action.nove { background: linear-gradient(135deg, #00bfff, #00008b); }
+        .btn-action.doze { background: linear-gradient(135deg, #ff1493, #8b0000); }
+
+        /* --- Reset & History --- */
+        .btn-reset {
+            margin-top: 20px; background: transparent; border: 2px solid #323238; color: #a8a8b3;
+            padding: 12px 25px; border-radius: 25px; font-size: 16px; font-weight: 600; cursor: pointer;
+            display: flex; align-items: center; gap: 10px;
+        }
+        .btn-reset:active { background: #323238; color: #fff; }
+
+        .mini-history {
+            width: 95%; max-width: 400px; margin-top: 20px; margin-bottom: 20px;
+            background: #1a1a1e; border: 1px solid #323238; border-radius: 15px; padding: 10px 15px; font-size: 13px; color: #a8a8b3;
+        }
+        .mini-history-title { font-size: 11px; text-transform: uppercase; font-weight: 800; color: #00ff88; margin-bottom: 8px; display: flex; align-items: center; gap: 5px; }
+        .mini-history p { margin: 4px 0; padding-bottom: 4px; border-bottom: 1px dashed rgba(255,255,255,0.05); }
+        .mini-history p:last-child { border-bottom: none; padding-bottom: 0; }
+        .time-tag { color: #fff; font-weight: 600; margin-right: 5px; }
+
+        /* --- Modals --- */
+        .modal-overlay {
+            position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.85);
+            display: none; justify-content: center; align-items: center; z-index: 100; backdrop-filter: blur(5px);
+        }
+        .modal-content {
+            background: #202024; width: 90%; max-width: 400px; max-height: 85vh; border-radius: 20px;
+            padding: 20px; border: 1px solid #323238; display: flex; flex-direction: column; overflow-y: auto;
+        }
+        .modal-header { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #323238; padding-bottom: 10px; margin-bottom: 15px; }
+        .modal-header h3 { margin: 0; color: #00ff88; display: flex; align-items: center; gap: 8px;}
+        .close-modal { background: none; border: none; color: #fff; font-size: 24px; cursor: pointer; }
+
+        /* Inputs & Lists in Modals */
+        .input-group { margin-bottom: 15px; }
+        .input-group label { display: block; color: #e1e1e6; font-size: 14px; margin-bottom: 5px; font-weight: 600;}
+        .text-input { width: 100%; padding: 12px; border-radius: 10px; border: 1px solid #323238; background: #121214; color: #fff; font-family: 'Poppins'; }
+        
+        .list-items { list-style: none; padding: 0; margin: 0; }
+        .list-items li { display: flex; justify-content: space-between; padding: 10px 0; border-bottom: 1px solid rgba(255,255,255,0.05); color: #a8a8b3;}
+        .btn-delete { color: #e92929; background: none; border: none; cursor: pointer; }
+
+        .btn-primary {
+            background: #00ff88; color: #121214; border: none; padding: 12px; width: 100%; border-radius: 10px;
+            font-size: 16px; font-weight: 800; cursor: pointer; margin-top: 10px;
+        }
+
+        /* Checkbox customizado */
+        .player-checkbox-list { display: flex; flex-direction: column; gap: 10px; max-height: 200px; overflow-y: auto; margin-bottom: 15px;}
+        .player-label { display: flex; align-items: center; gap: 10px; color: #e1e1e6; cursor: pointer; background: #121214; padding: 10px; border-radius: 8px; border: 1px solid #323238;}
+        .player-label input { width: 18px; height: 18px; accent-color: #00ff88; }
+
+        /* Ranking Styles */
+        .rank-item { display: flex; align-items: center; background: #121214; padding: 15px; border-radius: 10px; margin-bottom: 10px; border: 1px solid #323238;}
+        .rank-pos { font-size: 20px; font-weight: 800; width: 30px; }
+        .rank-1 { color: #ffd700; text-shadow: 0 0 10px rgba(255,215,0,0.5); }
+        .rank-2 { color: #c0c0c0; }
+        .rank-3 { color: #cd7f32; }
+        .rank-name { flex-grow: 1; margin-left: 10px; font-weight: 600; color: #fff;}
+        .rank-wins { font-weight: 800; color: #00ff88; }
+
+    </style>
+</head>
+<body>
+
+    <header>
+        <div class="title"><i class="fa-solid fa-cards"></i> Marcador</div>
+        <div class="top-controls">
+            <button class="btn-icon" onclick="abrirRanking()"><i class="fa-solid fa-trophy"></i></button>
+            <button class="btn-icon" onclick="desfazer()"><i class="fa-solid fa-rotate-left"></i></button>
+            <button class="btn-icon" onclick="abrirConfig()"><i class="fa-solid fa-gear"></i></button>
+        </div>
+    </header>
+
+    <div class="valendo-banner" id="valendo-banner">Valendo: 1 tento</div>
+
+    <div class="scoreboard">
+        <!-- Time Nós -->
+        <div class="team">
+            <div class="team-header">
+                <h2 class="team-name" id="name-nos">Nós</h2>
+                <button class="btn-edit-name" onclick="abrirEdicaoTime('nos')"><i class="fa-solid fa-pencil"></i></button>
+            </div>
+            <div class="quedas" id="quedas-nos"></div>
+            <div class="score" id="score-nos">0</div>
+            <div class="controls">
+                <button class="btn-circle btn-minus" onclick="updateScore('nos', -1)"><i class="fa-solid fa-minus"></i></button>
+                <button class="btn-circle btn-plus" onclick="updateScore('nos', 1)"><i class="fa-solid fa-plus"></i></button>
+            </div>
+        </div>
+
+        <!-- Time Eles -->
+        <div class="team">
+            <div class="team-header">
+                <h2 class="team-name" id="name-eles">Eles</h2>
+                <button class="btn-edit-name" onclick="abrirEdicaoTime('eles')"><i class="fa-solid fa-pencil"></i></button>
+            </div>
+            <div class="quedas" id="quedas-eles"></div>
+            <div class="score" id="score-eles">0</div>
+            <div class="controls">
+                <button class="btn-circle btn-minus" onclick="updateScore('eles', -1)"><i class="fa-solid fa-minus"></i></button>
+                <button class="btn-circle btn-plus" onclick="updateScore('eles', 1)"><i class="fa-solid fa-plus"></i></button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Ações de Jogo -->
+    <div class="actions">
+        <button class="btn-action truco" onclick="chamarAcao('truco', 3)">
+            <i class="fa-solid fa-bolt"></i> Truco!
+        </button>
+        <button class="btn-action seis" onclick="chamarAcao('seis', 6)">
+            <i class="fa-solid fa-hand-fist"></i> Seis!
+        </button>
+        <button class="btn-action nove" onclick="chamarAcao('nove', 9)">
+            <i class="fa-solid fa-fire"></i> Nove!
+        </button>
+        <button class="btn-action doze" onclick="chamarAcao('doze', 12)">
+            <i class="fa-solid fa-skull"></i> Doze!
+        </button>
+    </div>
+
+    <button class="btn-reset" onclick="resetarPartida()">
+        <i class="fa-solid fa-rotate-right"></i> Zerar Placar e Quedas
+    </button>
+
+    <!-- Mini Histórico no Rodapé -->
+    <div class="mini-history" onclick="abrirHistorico()" style="cursor: pointer;">
+        <div class="mini-history-title">
+            <span><i class="fa-solid fa-clock-rotate-left"></i> Últimas Ações</span>
+            <i class="fa-solid fa-expand" style="margin-left: auto; color:#323238;"></i>
+        </div>
+        <div id="mini-history-content"><p>Nenhuma ação registrada.</p></div>
+    </div>
+
+    <!-- MODAIS -->
+
+    <!-- Modal Histórico Completo -->
+    <div class="modal-overlay" id="modal-historico">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3><i class="fa-solid fa-list-ul"></i> Histórico Completo</h3>
+                <button class="close-modal" onclick="fecharModal('modal-historico')">&times;</button>
+            </div>
+            <ul class="list-items" id="lista-historico" style="overflow-y:auto; flex-grow:1;"></ul>
+        </div>
+    </div>
+
+    <!-- Modal Ranking -->
+    <div class="modal-overlay" id="modal-ranking">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3><i class="fa-solid fa-trophy"></i> Ranking</h3>
+                <button class="close-modal" onclick="fecharModal('modal-ranking')">&times;</button>
+            </div>
+            <div id="ranking-list" style="margin-top: 10px;">
+                <!-- Injetado via JS -->
+            </div>
+            <p style="font-size:12px; color:#a8a8b3; text-align:center; margin-top:15px;">Vitórias em partidas finalizadas.</p>
+        </div>
+    </div>
+
+    <!-- Modal Configurações -->
+    <div class="modal-overlay" id="modal-config">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3><i class="fa-solid fa-gear"></i> Configurações</h3>
+                <button class="close-modal" onclick="fecharModal('modal-config')">&times;</button>
+            </div>
+            
+            <div class="input-group" style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #323238; padding-bottom: 15px;">
+                <label style="margin:0;">Som do Narrador (Mute)</label>
+                <button class="btn-icon" onclick="toggleMute()" id="btn-mute" style="font-size: 24px;"><i class="fa-solid fa-volume-high"></i></button>
+            </div>
+
+            <div class="input-group" style="border-bottom: 1px solid #323238; padding-bottom: 15px; margin-top:15px;">
+                <label>Voz do Narrador</label>
+                <select id="voice-select" class="text-input" onchange="mudarVoz()">
+                    <option value="">Carregando vozes...</option>
+                </select>
+                <p style="font-size: 11px; color: #a8a8b3; margin-top: 5px;">As vozes dependem do seu celular. Instale pacotes "Português (Brasil)" nas configurações do Android.</p>
+            </div>
+
+            <div class="input-group" style="border-bottom: 1px solid #323238; padding-bottom: 15px; margin-top:15px;">
+                <label style="text-align: center;">Quedas para vencer a partida:</label>
+                <div style="display: flex; gap: 15px; margin-top: 10px; align-items: center; justify-content: center;">
+                    <button class="btn-circle btn-minus" style="width: 40px; height: 40px;" onclick="mudarMaxQuedas(-1)"><i class="fa-solid fa-minus"></i></button>
+                    <span id="display-max-quedas" style="font-size: 24px; font-weight: 800; min-width: 50px; text-align: center;">3</span>
+                    <button class="btn-circle btn-plus" style="width: 40px; height: 40px;" onclick="mudarMaxQuedas(1)"><i class="fa-solid fa-plus"></i></button>
+                </div>
+            </div>
+
+            <div class="input-group" style="margin-top: 15px;">
+                <label>Gerenciar Jogadores</label>
+                <div style="display: flex; gap: 10px;">
+                    <input type="text" id="novo-jogador" class="text-input" placeholder="Nome do jogador">
+                    <button class="btn-primary" style="width: auto; padding: 0 20px; margin: 0;" onclick="adicionarJogador()"><i class="fa-solid fa-plus"></i></button>
+                </div>
+                <ul class="list-items" id="lista-jogadores-config" style="margin-top: 15px; max-height: 150px; overflow-y: auto;"></ul>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Editar Nome do Time -->
+    <div class="modal-overlay" id="modal-edicao-time">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3><i class="fa-solid fa-users"></i> Editar Time</h3>
+                <button class="close-modal" onclick="fecharModal('modal-edicao-time')">&times;</button>
+            </div>
+            
+            <input type="hidden" id="time-editando">
+            
+            <div class="input-group">
+                <label>Selecione os jogadores:</label>
+                <div class="player-checkbox-list" id="lista-jogadores-checkbox">
+                    <!-- Injetado via JS -->
+                </div>
+            </div>
+
+            <div class="input-group" style="text-align: center; color: #a8a8b3;">- OU -</div>
+
+            <div class="input-group">
+                <label>Digite o nome manualmente:</label>
+                <input type="text" id="nome-manual-time" class="text-input" placeholder="Ex: Os Curingas" oninput="desmarcarCheckboxes()">
+            </div>
+
+            <button class="btn-primary" onclick="salvarNomeTime()">Salvar Nome</button>
+        </div>
+    </div>
+
+    <!-- Modal de Vitória -->
+    <div class="modal-overlay" id="modal-vitoria">
+        <div class="modal-content" style="text-align: center; padding: 30px 20px;">
+            <h1 style="font-size: 70px; margin: 0; filter: drop-shadow(0 0 20px rgba(255, 215, 0, 0.5));">🏆</h1>
+            <h2 id="vitoria-texto" style="color: #00ff88; font-size: 28px; margin: 15px 0;">Equipe Venceu!</h2>
+            <p id="vitoria-subtexto" style="color: #a8a8b3; margin-bottom: 20px;">A pontuação será zerada.</p>
+            <button class="btn-primary" onclick="fecharModalVitoria()">Bora pra próxima!</button>
+        </div>
+    </div>
+
+    <script>
+        // --- ESTADO DO JOGO E DADOS ---
+        const DEFAULT_PLAYERS = ["Maria", "Alisson", "Lucileila", "Danilo", "Heloisa"];
+        
+        let state = {
+            pontosNos: 0,
+            pontosEles: 0,
+            vitoriasNos: 0,
+            vitoriasEles: 0,
+            valorRodada: 1,
+            maxQuedas: 3,
+            isMuted: false,
+            selectedVoiceURI: null,
+            jogadores: [...DEFAULT_PLAYERS],
+            ranking: {}, 
+            nomes: { nos: "Nós", eles: "Eles" }
+        };
+
+        let historicoStack = []; 
+        let logPartida = []; 
+        let wakeLock = null;
+        let availableVoices = []; 
+
+        const frasesEfeitos = {
+            truco: ["Truco marreco!", "Aqui tem coragem, truco ladrão!"],
+            seis: ["Meio pau! É seis!", "Cai pra dentro, é seis!"],
+            nove: ["Nove! Quero ver segurar essa!"],
+            doze: ["É doze na testa!", "Chama no doze e deita na BR!"],
+            zerar: ["Partida zerada. Bora pra próxima!"]
+        };
+
+        // --- INICIALIZAÇÃO & LOCAL STORAGE ---
+        function carregarDados() {
+            const saved = localStorage.getItem('truco_app_data');
+            if (saved) {
+                const data = JSON.parse(saved);
+                state = { ...state, ...data.state };
+                logPartida = data.logPartida || [];
+                if(!state.jogadores || state.jogadores.length === 0) state.jogadores = [...DEFAULT_PLAYERS];
+            }
+            const btn = document.getElementById('btn-mute');
+            btn.innerHTML = state.isMuted ? '<i class="fa-solid fa-volume-xmark"></i>' : '<i class="fa-solid fa-volume-high"></i>';
+            btn.classList.toggle('active-mode', !state.isMuted); 
+        }
+
+        function salvarDados() {
+            localStorage.setItem('truco_app_data', JSON.stringify({ state, logPartida }));
+        }
+
+        // --- SISTEMA E HARDWARE ---
+        async function requestWakeLock() {
+            try { if ('wakeLock' in navigator) wakeLock = await navigator.wakeLock.request('screen'); } 
+            catch (err) {}
+        }
+        document.addEventListener('visibilitychange', async () => { if (wakeLock !== null && document.visibilityState === 'visible') await requestWakeLock(); });
+        requestWakeLock();
+
+        function vibrar(tipo) {
+            if (!navigator.vibrate) return;
+            if (tipo === 'leve') navigator.vibrate(40);
+            if (tipo === 'forte') navigator.vibrate([100, 50, 100]);
+        }
+
+        // --- LÓGICA DE VOZ (TTS DINÂMICO) ---
+        function populateVoiceList() {
+            availableVoices = window.speechSynthesis.getVoices().filter(v => v.lang.toLowerCase().includes('pt'));
+            if (availableVoices.length === 0) availableVoices = window.speechSynthesis.getVoices();
+            
+            const select = document.getElementById('voice-select');
+            select.innerHTML = '';
+
+            if(availableVoices.length === 0) {
+                select.innerHTML = '<option value="">Nenhuma voz encontrada</option>';
+                return;
+            }
+
+            availableVoices.forEach((voice) => {
+                const option = document.createElement('option');
+                option.value = voice.voiceURI;
+                option.textContent = `${voice.name} (${voice.lang})`;
+                if (state.selectedVoiceURI === voice.voiceURI) option.selected = true;
+                select.appendChild(option);
+            });
+
+            if (!state.selectedVoiceURI && availableVoices.length > 0) {
+                state.selectedVoiceURI = availableVoices[0].voiceURI;
+                select.value = state.selectedVoiceURI;
+                salvarDados();
+            }
+        }
+
+        if (speechSynthesis.onvoiceschanged !== undefined) {
+            speechSynthesis.onvoiceschanged = populateVoiceList;
+        }
+
+        function mudarVoz() {
+            state.selectedVoiceURI = document.getElementById('voice-select').value;
+            salvarDados();
+            if(!state.isMuted) falarTexto("Voz selecionada.");
+        }
+
+        function toggleMute() {
+            state.isMuted = !state.isMuted;
+            const btn = document.getElementById('btn-mute');
+            btn.innerHTML = state.isMuted ? '<i class="fa-solid fa-volume-xmark"></i>' : '<i class="fa-solid fa-volume-high"></i>';
+            btn.classList.toggle('active-mode', !state.isMuted);
+            vibrar('leve');
+            salvarDados();
+        }
+
+        function falarTexto(textoCru) {
+            if (state.isMuted) return;
+            window.speechSynthesis.cancel(); 
+            
+            const textoTratado = textoCru.replace(/&/g, 'e');
+            const fala = new SpeechSynthesisUtterance(textoTratado);
+            
+            if (state.selectedVoiceURI && availableVoices.length > 0) {
+                const vozEscolhida = availableVoices.find(v => v.voiceURI === state.selectedVoiceURI);
+                if (vozEscolhida) fala.voice = vozEscolhida;
+                else fala.lang = 'pt-BR'; 
+            } else {
+                fala.lang = 'pt-BR'; 
+            }
+
+            fala.rate = 1.1; 
+            window.speechSynthesis.speak(fala);
+        }
+
+        function falarEfeito(tipo) {
+            const arrayFrases = frasesEfeitos[tipo];
+            if (!arrayFrases) return;
+            const fraseEscolhida = arrayFrases[Math.floor(Math.random() * arrayFrases.length)];
+            falarTexto(fraseEscolhida);
+        }
+
+        // --- LÓGICA DO JOGO ---
+        function registrarHistorico(acao) {
+            const time = new Date().toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'});
+            logPartida.unshift(`<span class="time-tag">[${time}]</span> ${acao}`);
+            salvarDados();
+            atualizarMiniHistorico();
+            atualizarModalHistorico();
+        }
+
+        function salvarEstadoHistorico() {
+            historicoStack.push({
+                pontosNos: state.pontosNos, pontosEles: state.pontosEles,
+                vitoriasNos: state.vitoriasNos, vitoriasEles: state.vitoriasEles, valorRodada: state.valorRodada
+            });
+        }
+
+        function desfazer() {
+            if (historicoStack.length === 0) return;
+            vibrar('leve');
+            const snap = historicoStack.pop();
+            Object.assign(state, snap);
+            registrarHistorico(`Ação desfeita pelo usuário.`);
+            atualizarDOM();
+        }
+
+        function chamarAcao(acaoTexto, valor) {
+            salvarEstadoHistorico();
+            vibrar('forte');
+            state.valorRodada = valor;
+            falarEfeito(acaoTexto);
+            registrarHistorico(`Pediu ${acaoTexto.toUpperCase()}! Valendo ${valor}.`);
+            atualizarDOM();
+        }
+
+        function updateScore(team, direction) {
+            if (state.pontosNos >= 12 || state.pontosEles >= 12) return;
+
+            salvarEstadoHistorico();
+            vibrar('leve');
+
+            if (direction === 1) {
+                let pontosGanhos = state.valorRodada;
+                state[team === 'nos' ? 'pontosNos' : 'pontosEles'] += pontosGanhos;
+                
+                let isQuedaVencida = state[team === 'nos' ? 'pontosNos' : 'pontosEles'] >= 12;
+                
+                if (!isQuedaVencida) {
+                    const variacoes = [
+                        `Ponto para ${state.nomes[team]}!`,
+                        `Mais um na conta de ${state.nomes[team]}!`,
+                        `${state.nomes[team]} marcou!`
+                    ];
+                    falarTexto(variacoes[Math.floor(Math.random() * variacoes.length)]);
+                }
+                
+                registrarHistorico(`<strong>${state.nomes[team]}</strong> marcou ${pontosGanhos} tento(s).`);
+                state.valorRodada = 1; 
+            } else {
+                if (state[team === 'nos' ? 'pontosNos' : 'pontosEles'] > 0) {
+                    state[team === 'nos' ? 'pontosNos' : 'pontosEles'] -= 1;
+                    registrarHistorico(`Tirou 1 tento de ${state.nomes[team]}.`);
+                }
+            }
+            verificarVitorias();
+            atualizarDOM();
+        }
+
+        function verificarVitorias() {
+            let vencedor = null;
+            let timeVencedorId = null;
+
+            if (state.pontosNos >= 12) { state.pontosNos = 12; state.vitoriasNos++; vencedor = state.nomes.nos; timeVencedorId = 'nos'; }
+            else if (state.pontosEles >= 12) { state.pontosEles = 12; state.vitoriasEles++; vencedor = state.nomes.eles; timeVencedorId = 'eles'; }
+            
+            if (vencedor) {
+                adicionarVitoriaRanking(vencedor);
+
+                let isFimDePartida = (state.maxQuedas > 0 && state[timeVencedorId === 'nos' ? 'vitoriasNos' : 'vitoriasEles'] >= state.maxQuedas);
+                
+                if (isFimDePartida) {
+                    falarTexto(`Fim de jogo! ${vencedor} venceu a partida!`);
+                    registrarHistorico(`🏆 <strong>${vencedor}</strong> VENCEU A PARTIDA!`);
+                    mostrarModalVitoria(`${vencedor} VENCEU A PARTIDA!`, "O placar e as quedas serão zerados.");
+                } else {
+                    falarTexto(`Acabou! ${vencedor} venceu a queda!`);
+                    registrarHistorico(`🏆 <strong>${vencedor}</strong> venceu a queda!`);
+                    mostrarModalVitoria(`${vencedor} venceu a queda!`, "A pontuação será zerada para a próxima queda.");
+                }
+            }
+        }
+
+        function resetarPartida(forcar = false) {
+            if(!forcar && !confirm("Deseja realmente zerar o placar e iniciar nova partida? Os times também serão resetados.")) return;
+            salvarEstadoHistorico();
+            vibrar('forte');
+            state.pontosNos = 0; state.pontosEles = 0; state.vitoriasNos = 0; state.vitoriasEles = 0; state.valorRodada = 1;
+            
+            state.nomes = { nos: "Nós", eles: "Eles" };
+            
+            historicoStack = []; 
+            registrarHistorico("<br><strong>--- NOVA PARTIDA INICIADA ---</strong>");
+            if(!forcar) falarEfeito('zerar');
+            atualizarDOM();
+        }
+
+        function mostrarModalVitoria(titulo, sub) {
+            document.getElementById('vitoria-texto').innerText = titulo;
+            document.getElementById('vitoria-subtexto').innerText = sub;
+            document.getElementById('modal-vitoria').style.display = 'flex';
+            vibrar('forte');
+        }
+
+        function fecharModalVitoria() {
+            document.getElementById('modal-vitoria').style.display = 'none';
+            let isFimDePartida = (state.maxQuedas > 0 && (state.vitoriasNos >= state.maxQuedas || state.vitoriasEles >= state.maxQuedas));
+            
+            if (isFimDePartida) {
+                resetarPartida(true);
+            } else {
+                salvarEstadoHistorico();
+                state.pontosNos = 0; state.pontosEles = 0; state.valorRodada = 1;
+                atualizarDOM();
+            }
+        }
+
+        // --- RANKING ---
+        function adicionarVitoriaRanking(nomeTime) {
+            if (!state.ranking) state.ranking = {};
+            if (!state.ranking[nomeTime]) state.ranking[nomeTime] = 0;
+            state.ranking[nomeTime]++;
+            salvarDados();
+        }
+
+        function removerDoRanking(nomeTime) {
+            if(confirm(`Deseja realmente excluir as vitórias de "${nomeTime}" do ranking?`)) {
+                delete state.ranking[nomeTime];
+                salvarDados();
+                abrirRanking(); 
+            }
+        }
+
+        function abrirRanking() {
+            const listContainer = document.getElementById('ranking-list');
+            const sortedRank = Object.entries(state.ranking || {})
+                .sort((a, b) => b[1] - a[1]); 
+
+            if (sortedRank.length === 0) {
+                listContainer.innerHTML = '<p style="text-align:center; color:#a8a8b3;">Nenhum time pontuou ainda. Finalize quedas para entrar no ranking!</p>';
+            } else {
+                let html = '';
+                sortedRank.forEach(([nome, vitorias], index) => {
+                    const rankClass = index === 0 ? 'rank-1' : (index === 1 ? 'rank-2' : (index === 2 ? 'rank-3' : ''));
+                    html += `
+                        <div class="rank-item">
+                            <span class="rank-pos ${rankClass}">${index + 1}º</span>
+                            <span class="rank-name">${nome}</span>
+                            <span class="rank-wins">${vitorias} <i class="fa-solid fa-trophy" style="font-size:12px; margin-right:8px;"></i></span>
+                            <button class="btn-delete" onclick="removerDoRanking('${nome}')" style="margin-left: 5px; font-size: 16px;"><i class="fa-solid fa-trash"></i></button>
+                        </div>
+                    `;
+                });
+                listContainer.innerHTML = html;
+            }
+            document.getElementById('modal-ranking').style.display = 'flex';
+        }
+
+        // --- CONFIGURAÇÕES & JOGADORES ---
+        function mudarMaxQuedas(val) {
+            state.maxQuedas += val;
+            if (state.maxQuedas < 0) state.maxQuedas = 0;
+            document.getElementById('display-max-quedas').innerText = state.maxQuedas === 0 ? 'Livre' : state.maxQuedas;
+            atualizarDOM();
+        }
+
+        function renderizarJogadoresConfig() {
+            const lista = document.getElementById('lista-jogadores-config');
+            lista.innerHTML = state.jogadores.map((jog, index) => `
+                <li>
+                    <span><i class="fa-solid fa-user" style="margin-right:8px; font-size:12px;"></i> ${jog}</span>
+                    <button class="btn-delete" onclick="removerJogador(${index})"><i class="fa-solid fa-trash"></i></button>
+                </li>
+            `).join('');
+        }
+
+        function adicionarJogador() {
+            const input = document.getElementById('novo-jogador');
+            const nome = input.value.trim();
+            if (nome && !state.jogadores.includes(nome)) {
+                state.jogadores.push(nome);
+                input.value = '';
+                salvarDados();
+                renderizarJogadoresConfig();
+            }
+        }
+
+        function removerJogador(index) {
+            state.jogadores.splice(index, 1);
+            salvarDados();
+            renderizarJogadoresConfig();
+        }
+
+        // --- EDIÇÃO DE TIMES ---
+        function desmarcarCheckboxes() {
+            document.querySelectorAll('#lista-jogadores-checkbox input[type="checkbox"]').forEach(cb => cb.checked = false);
+        }
+
+        function abrirEdicaoTime(team) {
+            document.getElementById('time-editando').value = team;
+            const nomeAtual = state.nomes[team];
+            const isPadrao = nomeAtual === "Nós" || nomeAtual === "Eles";
+            
+            let jogadoresAtuais = nomeAtual.split(' & ');
+            let isCheckboxName = !isPadrao && jogadoresAtuais.every(j => state.jogadores.includes(j));
+
+            document.getElementById('nome-manual-time').value = (isPadrao || isCheckboxName) ? "" : nomeAtual;
+            
+            const checkList = document.getElementById('lista-jogadores-checkbox');
+            checkList.innerHTML = state.jogadores.map(jog => {
+                const checked = (isCheckboxName && jogadoresAtuais.includes(jog)) ? 'checked' : '';
+                return `
+                <label class="player-label">
+                    <input type="checkbox" value="${jog}" ${checked} onchange="document.getElementById('nome-manual-time').value = ''"> ${jog}
+                </label>
+                `;
+            }).join('');
+            
+            document.getElementById('modal-edicao-time').style.display = 'flex';
+        }
+
+        function salvarNomeTime() {
+            const team = document.getElementById('time-editando').value;
+            const manualInput = document.getElementById('nome-manual-time').value.trim();
+            const checkedBoxes = Array.from(document.querySelectorAll('#lista-jogadores-checkbox input:checked')).map(cb => cb.value);
+            
+            let novoNome = "Nós";
+            if (team === 'eles') novoNome = "Eles";
+
+            if (manualInput) {
+                novoNome = manualInput;
+            } else if (checkedBoxes.length > 0) {
+                novoNome = checkedBoxes.join(' & ');
+            }
+
+            state.nomes[team] = novoNome;
+            salvarDados();
+            atualizarDOM();
+            fecharModal('modal-edicao-time');
+        }
+
+        // --- ATUALIZAÇÃO DE INTERFACE GERAL ---
+        function atualizarDOM() {
+            document.getElementById('name-nos').innerText = state.nomes.nos;
+            document.getElementById('name-eles').innerText = state.nomes.eles;
+            document.getElementById('score-nos').innerText = state.pontosNos;
+            document.getElementById('score-eles').innerText = state.pontosEles;
+            
+            document.getElementById('score-nos').classList.toggle('winner-text', state.pontosNos >= 12);
+            document.getElementById('score-eles').classList.toggle('winner-text', state.pontosEles >= 12);
+
+            const banner = document.getElementById('valendo-banner');
+            banner.innerText = `Valendo: ${state.valorRodada} tento${state.valorRodada > 1 ? 's' : ''}`;
+            banner.classList.toggle('highlight', state.valorRodada > 1);
+
+            document.getElementById('display-max-quedas').innerText = state.maxQuedas === 0 ? 'Livre' : state.maxQuedas;
+
+            renderQuedasDots('nos', state.vitoriasNos);
+            renderQuedasDots('eles', state.vitoriasEles);
+            
+            salvarDados();
+        }
+
+        function renderQuedasDots(team, vitorias) {
+            const container = document.getElementById(`quedas-${team}`);
+            if (state.maxQuedas === 0) {
+                container.innerHTML = `<span style="font-size: 14px; font-weight: 800; color: #00ff88;">Vitórias: ${vitorias}</span>`;
+            } else {
+                let html = '';
+                for(let i = 0; i < state.maxQuedas; i++) html += `<div class="dot ${i < vitorias ? 'won' : ''}"></div>`;
+                container.innerHTML = html;
+            }
+        }
+
+        function atualizarMiniHistorico() {
+            const container = document.getElementById('mini-history-content');
+            const ultimos = logPartida.slice(0, 3);
+            container.innerHTML = ultimos.length === 0 ? '<p>Nenhuma ação registrada.</p>' : ultimos.map(log => `<p>${log}</p>`).join('');
+        }
+
+        function atualizarModalHistorico() {
+            document.getElementById('lista-historico').innerHTML = logPartida.map(log => `<li>${log}</li>`).join('');
+        }
+
+        // --- UTILITÁRIOS MODAIS ---
+        function abrirConfig() { 
+            renderizarJogadoresConfig(); 
+            document.getElementById('modal-config').style.display = 'flex'; 
+            if(availableVoices.length === 0) populateVoiceList();
+        }
+        function abrirHistorico() { atualizarModalHistorico(); document.getElementById('modal-historico').style.display = 'flex'; }
+        function fecharModal(id) { document.getElementById(id).style.display = 'none'; }
+
+        // Setup Inicial
+        carregarDados();
+        atualizarDOM();
+        atualizarMiniHistorico();
+        
+        setTimeout(populateVoiceList, 500);
+
+        // --- REGISTRO DO SERVICE WORKER (PWA) ---
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('./sw.js')
+                    .then(reg => console.log('Service Worker registrado com sucesso.'))
+                    .catch(err => console.log('Falha ao registrar o Service Worker:', err));
+            });
+        }
+    </script>
+</body>
+</html>
